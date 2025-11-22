@@ -159,19 +159,6 @@ private[spark] class Executor(
       None
     }
 
-  if (!isLocal) {
-    env.blockManager.initialize(conf.getAppId)
-    env.metricsSystem.registerSource(executorSource)
-    env.metricsSystem.registerSource(new JVMCPUSource())
-    executorMetricsSource.foreach(_.register(env.metricsSystem))
-    env.metricsSystem.registerSource(env.blockManager.shuffleMetricsSource)
-  } else {
-    // This enable the registration of the executor source in local mode.
-    // The actual registration happens in SparkContext,
-    // it cannot be done here as the appId is not available yet
-    Executor.executorSourceLocalModeOnly = executorSource
-  }
-
   // Whether to load classes in user jars before those in Spark jars
   private val userClassPathFirst = conf.get(EXECUTOR_USER_CLASS_PATH_FIRST_CONFIG)
 
@@ -234,6 +221,19 @@ private[spark] class Executor(
   // SPARK-21928.  SerializerManager's internal instance of Kryo might get used in netty threads
   // for fetching remote cached RDD blocks, so need to make sure it uses the right classloader too.
   env.serializerManager.setDefaultClassLoader(defaultSessionState.replClassLoader)
+
+  if (!isLocal) {
+    env.blockManager.initialize(conf.getAppId)
+    env.metricsSystem.registerSource(executorSource)
+    env.metricsSystem.registerSource(new JVMCPUSource())
+    executorMetricsSource.foreach(_.register(env.metricsSystem))
+    env.metricsSystem.registerSource(env.blockManager.shuffleMetricsSource)
+  } else {
+    // This enable the registration of the executor source in local mode.
+    // The actual registration happens in SparkContext,
+    // it cannot be done here as the appId is not available yet
+    Executor.executorSourceLocalModeOnly = executorSource
+  }
 
   // Max size of direct result. If task result is bigger than this, we use the block manager
   // to send the result back. This is guaranteed to be smaller than array bytes limit (2GB)
